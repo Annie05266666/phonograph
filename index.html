@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>這裡有一臺留聲機 — 《項脊軒志》聲景教學</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts：思源宋體與思源黑體，營造古籍書齋氛圍 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Noto Serif TC"', 'serif'],
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        paper: '#F7F3EB',
+                        paperDark: '#EBE3D5',
+                        ink: '#2C241E',
+                        inkLight: '#5C4D42',
+                        wood: '#6B4423',
+                        woodDark: '#4A2E16',
+                        brass: '#C59B27',
+                        cinnabar: '#B83B2A',
+                        bamboo: '#5B7052'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 自訂宣紙紋理背景與黑膠旋轉動畫 */
+        body {
+            background-color: #F7F3EB;
+            background-image: radial-gradient(#DFD5C5 1px, transparent 1px), radial-gradient(#DFD5C5 1px, #F7F3EB 1px);
+            background-size: 32px 32px;
+            background-position: 0 0, 16px 16px;
+            color: #2C241E;
+        }
+
+        @keyframes spin-record {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .vinyl-spinning {
+            animation: spin-record 6s linear infinite;
+        }
+
+        .vinyl-paused {
+            animation: spin-record 6s linear infinite;
+            animation-play-state: paused;
+        }
+
+        /* 唱針擺動過渡 */
+        .tonearm {
+            transform-origin: 82% 18%;
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .tonearm-playing {
+            transform: rotate(22deg);
+        }
+        .tonearm-idle {
+            transform: rotate(0deg);
+        }
+
+        /* 學生卡片懸浮與選中特效 */
+        .student-card {
+            transition: all 0.25s ease;
+        }
+        .student-card:hover {
+            transform: translateY(-4px);
+        }
+        .student-card.active {
+            border-color: #B83B2A;
+            background-color: #FFFDF9;
+            box-shadow: 0 10px 20px -5px rgba(184, 59, 42, 0.25);
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- =====================================================================
+         【老師專用設定區】日後蒐集到 40 個 MP3 音檔後，請在下方 <script> 的
+         STUDENT_AUDIO_LIST 陣列中，填入每個學生的「姓名」與「audioUrl (音檔連結)」。
+         ===================================================================== -->
+
+    <!-- 頂部書齋標題區 -->
+    <header class="bg-woodDark text-paper shadow-lg border-b-4 border-brass relative overflow-hidden">
+        <div class="max-w-6xl mx-auto px-4 py-6 sm:py-8 flex flex-col md:flex-row items-center justify-between gap-4 relative z-10">
+            <div class="text-center md:text-left">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-wood/80 border border-brass/50 text-amber-200 text-xs sm:text-sm tracking-widest mb-2">
+                    <span>歸有光〈項脊軒志〉跨時空聲景計畫</span>
+                </div>
+                <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl font-black tracking-wider text-amber-50 flex items-center justify-center md:justify-start gap-3">
+                    <span>這裡有一臺留聲機</span>
+                </h1>
+                <p class="font-serif text-amber-200/90 text-sm sm:text-base mt-2 italic">
+                    「借書滿架，偃仰嘯歌，冥然兀坐，萬籟有聲……」—— 點選下方學子，聆聽跨越時空的軒中回響
+                </p>
+            </div>
+
+            <!-- 測試音效切換開關（方便老師在尚未放入MP3前測試網頁功能） -->
+            <div class="bg-wood/90 border border-brass/40 rounded-2xl p-3 sm:p-4 text-xs sm:text-sm text-amber-100 max-w-xs w-full shadow-inner">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="font-bold text-amber-300">🔊 無音檔預覽模式</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="demoModeToggle" class="sr-only peer" checked>
+                        <div class="w-9 h-5 bg-stone-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brass"></div>
+                    </label>
+                </div>
+                <p class="text-[11px] text-amber-200/80 leading-relaxed">
+                    開啟時，若該座號尚未連結 MP3，點擊學生將播放「模擬古典鐘琴聲」以測試播放與暫停功能。
+                </p>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-6 sm:py-8 space-y-8">
+
+        <!-- 留聲機播放器主控台 (Sticky 置頂方便隨時暫停/播放) -->
+        <section aria-label="留聲機播放器" class="sticky top-3 z-30 bg-[#FFFDF9]/95 backdrop-blur-md border-2 border-wood/30 rounded-3xl shadow-xl p-4 sm:p-6 transition-all">
+            <div class="flex flex-col md:flex-row items-center gap-6">
+                
+                <!-- 左側：精緻 SVG 留聲機黑膠動態視覺 -->
+                <div class="relative w-28 h-28 sm:w-32 sm:h-32 flex-shrink-0 flex items-center justify-center bg-paperDark rounded-2xl border border-wood/20 shadow-inner">
+                    <svg viewBox="0 0 120 120" class="w-24 h-24 sm:w-28 sm:h-28 overflow-visible">
+                        <!-- 留聲機木底座陰影 -->
+                        <circle cx="56" cy="64" r="44" fill="#3A2312" opacity="0.2"/>
+                        <!-- 旋轉的黑膠唱片群組 -->
+                        <g id="vinylDisc" class="vinyl-paused" style="transform-origin: 56px 62px;">
+                            <circle cx="56" cy="62" r="44" fill="#1E1E1E" stroke="#111" stroke-width="2"/>
+                            <!-- 唱片紋路 -->
+                            <circle cx="56" cy="62" r="36" fill="none" stroke="#333" stroke-width="1"/>
+                            <circle cx="56" cy="62" r="28" fill="none" stroke="#333" stroke-width="1"/>
+                            <circle cx="56" cy="62" r="21" fill="none" stroke="#333" stroke-width="1"/>
+                            <!-- 唱片反光 -->
+                            <path d="M 30 36 A 38 38 0 0 1 82 36" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.15" stroke-linecap="round"/>
+                            <!-- 中心硃砂紅標籤 -->
+                            <circle cx="56" cy="62" r="14" fill="#B83B2A" stroke="#C59B27" stroke-width="2"/>
+                            <circle cx="56" cy="62" r="3" fill="#F7F3EB"/>
+                        </g>
+                        <!-- 黃銅唱臂 (Tonearm) -->
+                        <g id="tonearm" class="tonearm tonearm-idle">
+                            <circle cx="98" cy="22" r="8" fill="#C59B27" stroke="#6B4423" stroke-width="2"/>
+                            <path d="M 98 22 L 92 58 L 76 74" fill="none" stroke="#D4AF37" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                            <rect x="70" y="70" width="10" height="6" rx="2" transform="rotate(-40 75 73)" fill="#4A2E16"/>
+                        </g>
+                    </svg>
+                </div>
+
+                <!-- 中間：目前播放資訊與進度條 -->
+                <div class="flex-grow w-full text-center md:text-left space-y-3">
+                    <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                        <span id="statusBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-stone-200 text-stone-700">
+                            待命中
+                        </span>
+                        <span id="currentSeatTag" class="px-3 py-1 rounded-full text-xs font-bold bg-wood/10 text-wood">
+                            尚未選擇學子
+                        </span>
+                    </div>
+
+                    <div>
+                        <h2 id="currentTitle" class="font-serif text-xl sm:text-2xl font-bold text-ink">
+                            請點選下方任一位學生頭像開始聆聽
+                        </h2>
+                        <p id="currentSubtitle" class="text-xs sm:text-sm text-inkLight mt-1">
+                            共收錄 40 則〈項脊軒志〉聲音創作與朗讀紀錄
+                        </p>
+                    </div>
+
+                    <!-- 音訊進度條 -->
+                    <div class="space-y-1 pt-1">
+                        <input type="range" id="progressBar" value="0" min="0" max="100" step="0.1" disabled
+                            class="w-full h-2 bg-paperDark rounded-lg appearance-none cursor-pointer accent-cinnabar disabled:opacity-50">
+                        <div class="flex justify-between text-xs font-mono text-inkLight">
+                            <span id="currentTimeText">00:00</span>
+                            <span id="durationText">00:00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右側：播放 / 暫停 / 重播 控制按鈕區 -->
+                <div class="flex items-center justify-center gap-3 flex-shrink-0">
+                    <!-- 播放 / 暫停 主按鈕 -->
+                    <button id="playPauseBtn" disabled
+                        class="flex items-center gap-2 px-6 py-3.5 rounded-2xl font-bold text-base sm:text-lg shadow-md transition-all bg-cinnabar text-white hover:bg-[#9E2F20] active:scale-95 disabled:bg-stone-300 disabled:text-stone-500 disabled:cursor-not-allowed cursor-pointer">
+                        <!-- 播放圖示 -->
+                        <svg id="iconPlay" class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M8 5v14l11-7z"/>
+                        </svg>
+                        <!-- 暫停圖示 (預設隱藏) -->
+                        <svg id="iconPause" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                        </svg>
+                        <span id="playPauseLabel">播放</span>
+                    </button>
+
+                    <!-- 重新播放按鈕 -->
+                    <button id="replayBtn" disabled title="從頭播放"
+                        class="p-3.5 rounded-2xl border-2 border-wood/30 text-wood hover:bg-paperDark active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 訊息提示框 (取代 alert，顯示錯誤或無音檔提醒) -->
+            <div id="messageBox" class="hidden mt-4 p-3 rounded-xl bg-amber-100 border border-amber-400 text-amber-900 text-xs sm:text-sm flex items-center justify-between">
+                <span id="messageText">提示訊息</span>
+                <button onclick="hideMessage()" class="text-amber-800 font-bold px-2 hover:underline">關閉</button>
+            </div>
+        </section>
+
+        <!-- 40 顆可愛學生造型圖形陣列區 -->
+        <section aria-label="40位學子聲音牆">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 px-1">
+                <h3 class="font-serif text-xl sm:text-2xl font-bold text-woodDark flex items-center gap-2">
+                    <span>📜 軒中學子名錄（共 40 席）</span>
+                </h3>
+                <div class="flex items-center gap-4 text-xs sm:text-sm text-inkLight">
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-bamboo inline-block"></span> 已連結音檔
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-stone-300 inline-block"></span> 待匯入音檔
+                    </span>
+                </div>
+            </div>
+
+            <!-- 響應式網格：手機 2 欄、平板 4 欄、桌機 5~8 欄 -->
+            <div id="studentsGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-8 gap-3 sm:gap-4">
+                <!-- 由 JavaScript 動態生成 40 顆可愛學生圖形卡片 -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-paperDark border-t border-wood/20 py-6 text-center text-xs sm:text-sm text-inkLight mt-12">
+        <p class="font-serif">「庭有枇杷樹，吾妻死之年所手植也，今已亭亭如蓋矣。」</p>
+        <p class="mt-1 opacity-75">《項脊軒志》數位教學互動留聲機</p>
+    </footer>
+
+    <!-- 隱藏的 HTML5 Audio 播放器元件 -->
+    <audio id="mainAudioPlayer" preload="metadata"></audio>
+
+    <script>
+        /**
+         * ============================================================================
+         * 【教學音檔資料庫設定區】
+         * 老師您好！當您蒐集完 40 個 MP3 音檔後，只需修改下方陣列中的：
+         * 1. name: 學生姓名或代稱（例如："01號 陳同學" 或 "01號 歸有光書僮"）
+         * 2. topic: 該生錄製的主題或段落（例如："第一段：項脊軒修葺前後"）
+         * 3. audioUrl: 該 MP3 檔案的網址（例如："./audio/01.mp3" 或雲端空間直連網址）
+         * ============================================================================
+         */
+        const STUDENT_AUDIO_LIST = Array.from({ length: 40 }, (_, index) => {
+            const num = String(index + 1).padStart(2, '0');
+            return {
+                id: index + 1,
+                seatNumber: `${num}號`,
+                name: `${num}號 學子`,
+                topic: `《項脊軒志》第 ${num} 號聲音分享`,
+                // TODO: 請在此處填入實際的 MP3 檔案路徑或網址，例如: `audio/${num}.mp3`
+                audioUrl:`${num}.mp3`
+
+            };
+        });
+
+        // 範例：如果您已經有第 1 號的音檔，可以這樣寫（取消註解即可測試）：
+        // STUDENT_AUDIO_LIST[0].name = "01號 王小明";
+        // STUDENT_AUDIO_LIST[0].topic = "修葺前：百年老屋，塵泥滲漉";
+        // STUDENT_AUDIO_LIST[0].audioUrl = "audio/01.mp3";
+
+        // ============================================================================
+        // 狀態變數與 DOM 元素取得
+        // ============================================================================
+        let currentStudentId = null;
+        let isPlaying = false;
+        let demoTimer = null;
+        let demoProgress = 0;
+
+        const audioPlayer = document.getElementById('mainAudioPlayer');
+        const studentsGrid = document.getElementById('studentsGrid');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const replayBtn = document.getElementById('replayBtn');
+        const iconPlay = document.getElementById('iconPlay');
+        const iconPause = document.getElementById('iconPause');
+        const playPauseLabel = document.getElementById('playPauseLabel');
+        const vinylDisc = document.getElementById('vinylDisc');
+        const tonearm = document.getElementById('tonearm');
+        const statusBadge = document.getElementById('statusBadge');
+        const currentSeatTag = document.getElementById('currentSeatTag');
+        const currentTitle = document.getElementById('currentTitle');
+        const currentSubtitle = document.getElementById('currentSubtitle');
+        const progressBar = document.getElementById('progressBar');
+        const currentTimeText = document.getElementById('currentTimeText');
+        const durationText = document.getElementById('durationText');
+        const demoModeToggle = document.getElementById('demoModeToggle');
+        const messageBox = document.getElementById('messageBox');
+        const messageText = document.getElementById('messageText');
+
+        // ============================================================================
+        // 可愛古代書生 / 學子 SVG 圖形產生器（4種不同可愛造型輪替）
+        // ============================================================================
+        function getCuteStudentAvatarSVG(id) {
+            const variant = id % 4;
+            // 柔和的古風配色組合
+            const robeColors = ['#5B7052', '#4A6B82', '#9E5A40', '#7A6282'];
+            const robeColor = robeColors[variant];
+
+            if (variant === 1) {
+                // 造型1：戴書生巾的可愛男書生
+                return `
+                <svg viewBox="0 0 100 100" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto">
+                    <!-- 身體書生袍 -->
+                    <path d="M 22 95 C 22 72, 78 72, 78 95 Z" fill="${robeColor}"/>
+                    <path d="M 42 74 L 50 88 L 58 74" fill="#F7F3EB"/>
+                    <!-- 頭部 -->
+                    <circle cx="50" cy="52" r="22" fill="#FDE2C4"/>
+                    <!-- 臉頰紅暈 -->
+                    <circle cx="37" cy="56" r="3.5" fill="#F4978E" opacity="0.7"/>
+                    <circle cx="63" cy="56" r="3.5" fill="#F4978E" opacity="0.7"/>
+                    <!-- 微笑眼睛與嘴巴 -->
+                    <circle cx="42" cy="50" r="2.5" fill="#2C241E"/>
+                    <circle cx="58" cy="50" r="2.5" fill="#2C241E"/>
+                    <path d="M 46 58 Q 50 62 54 58" fill="none" stroke="#2C241E" stroke-width="2" stroke-linecap="round"/>
+                    <!-- 書生方巾帽 -->
+                    <path d="M 28 38 C 28 20, 72 20, 72 38 Z" fill="#2C241E"/>
+                    <rect x="26" y="34" width="48" height="6" rx="3" fill="#C59B27"/>
+                </svg>`;
+            } else if (variant === 2) {
+                // 造型2：雙丫髻可愛女弟子
+                return `
+                <svg viewBox="0 0 100 100" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto">
+                    <!-- 雙髮髻 -->
+                    <circle cx="26" cy="34" r="10" fill="#2C241E"/>
+                    <circle cx="74" cy="34" r="10" fill="#2C241E"/>
+                    <circle cx="29" cy="37" r="3" fill="#B83B2A"/>
+                    <circle cx="71" cy="37" r="3" fill="#B83B2A"/>
+                    <!-- 襦裙 -->
+                    <path d="M 24 95 C 24 72, 76 72, 76 95 Z" fill="${robeColor}"/>
+                    <path d="M 40 74 L 50 86 L 60 74" fill="#FFFDF9"/>
+                    <!-- 頭部與瀏海 -->
+                    <circle cx="50" cy="52" r="22" fill="#FDE2C4"/>
+                    <path d="M 28 48 C 28 26, 72 26, 72 48 C 62 38, 38 38, 28 48 Z" fill="#2C241E"/>
+                    <!-- 紅暈與笑眼 -->
+                    <circle cx="37" cy="57" r="3.5" fill="#F4978E" opacity="0.75"/>
+                    <circle cx="63" cy="57" r="3.5" fill="#F4978E" opacity="0.75"/>
+                    <path d="M 39 51 Q 42 47 45 51" fill="none" stroke="#2C241E" stroke-width="2.2" stroke-linecap="round"/>
+                    <path d="M 55 51 Q 58 47 61 51" fill="none" stroke="#2C241E" stroke-width="2.2" stroke-linecap="round"/>
+                    <circle cx="50" cy="59" r="2.2" fill="#B83B2A"/>
+                </svg>`;
+            } else if (variant === 3) {
+                // 造型3：手捧古籍的認真學子
+                return `
+                <svg viewBox="0 0 100 100" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto">
+                    <!-- 身體 -->
+                    <path d="M 22 95 C 22 72, 78 72, 78 95 Z" fill="${robeColor}"/>
+                    <!-- 頭部 -->
+                    <circle cx="50" cy="48" r="21" fill="#FDE2C4"/>
+                    <!-- 髮髻 -->
+                    <circle cx="50" cy="23" r="8" fill="#2C241E"/>
+                    <path d="M 29 44 C 29 25, 71 25, 71 44 Z" fill="#2C241E"/>
+                    <!-- 眼睛與紅暈 -->
+                    <circle cx="38" cy="52" r="3" fill="#F4978E" opacity="0.7"/>
+                    <circle cx="62" cy="52" r="3" fill="#F4978E" opacity="0.7"/>
+                    <circle cx="43" cy="47" r="2.3" fill="#2C241E"/>
+                    <circle cx="57" cy="47" r="2.3" fill="#2C241E"/>
+                    <path d="M 47 54 Q 50 57 53 54" fill="none" stroke="#2C241E" stroke-width="2" stroke-linecap="round"/>
+                    <!-- 手捧書卷 -->
+                    <rect x="30" y="68" width="40" height="24" rx="3" fill="#FFFDF9" stroke="#6B4423" stroke-width="2"/>
+                    <line x1="50" y1="68" x2="50" y2="92" stroke="#6B4423" stroke-width="2"/>
+                </svg>`;
+            } else {
+                // 造型4：戴圓眼鏡的現代跨時空小書迷
+                return `
+                <svg viewBox="0 0 100 100" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto">
+                    <!-- 身體 -->
+                    <path d="M 22 95 C 22 72, 78 72, 78 95 Z" fill="${robeColor}"/>
+                    <path d="M 43 74 L 50 86 L 57 74" fill="#F7F3EB"/>
+                    <!-- 頭部 -->
+                    <circle cx="50" cy="52" r="22" fill="#FDE2C4"/>
+                    <path d="M 28 46 C 28 24, 72 24, 72 46 C 65 36, 35 36, 28 46 Z" fill="#2C241E"/>
+                    <!-- 圓眼鏡 -->
+                    <circle cx="41" cy="51" r="6.5" fill="none" stroke="#4A2E16" stroke-width="2"/>
+                    <circle cx="59" cy="51" r="6.5" fill="none" stroke="#4A2E16" stroke-width="2"/>
+                    <line x1="47.5" y1="51" x2="52.5" y2="51" stroke="#4A2E16" stroke-width="2"/>
+                    <circle cx="41" cy="51" r="2" fill="#2C241E"/>
+                    <circle cx="59" cy="51" r="2" fill="#2C241E"/>
+                    <path d="M 46 61 Q 50 64 54 61" fill="none" stroke="#2C241E" stroke-width="2" stroke-linecap="round"/>
+                </svg>`;
+            }
+        }
+
+        // ============================================================================
+        // 初始化渲染 40 顆學生圖形卡片
+        // ============================================================================
+        function renderStudentGrid() {
+            studentsGrid.innerHTML = '';
+            STUDENT_AUDIO_LIST.forEach(student => {
+                const hasAudio = Boolean(student.audioUrl && student.audioUrl.trim() !== '');
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.id = `student-card-${student.id}`;
+                card.className = `student-card group relative flex flex-col items-center p-3 rounded-2xl border-2 border-wood/20 bg-[#FFFDF9]/80 hover:bg-[#FFFDF9] hover:border-brass shadow-sm cursor-pointer text-center focus:outline-none focus:ring-2 focus:ring-cinnabar`;
+                
+                card.innerHTML = `
+                    <!-- 右上角音檔狀態小圓點 -->
+                    <span class="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full ${hasAudio ? 'bg-bamboo' : 'bg-stone-300'}" 
+                          title="${hasAudio ? '已連結 MP3 音檔' : '尚未匯入音檔'}"></span>
+                    
+                    <!-- 座號徽章 -->
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-paperDark text-wood mb-1 group-hover:bg-brass group-hover:text-white transition-colors">
+                        ${student.seatNumber}
+                    </span>
+
+                    <!-- 可愛學生 SVG 頭像 -->
+                    <div class="my-1 transform group-hover:scale-105 transition-transform">
+                        ${getCuteStudentAvatarSVG(student.id)}
+                    </div>
+
+                    <!-- 學生姓名 -->
+                    <span class="font-serif font-bold text-sm text-ink truncate w-full mt-1">
+                        ${student.name}
+                    </span>
+
+                    <!-- 播放中音波動態標籤 (預設隱藏) -->
+                    <span class="playing-indicator hidden mt-1 text-[11px] font-bold text-cinnabar flex items-center gap-1">
+                        <span class="animate-pulse">●</span> 留聲中...
+                    </span>
+                `;
+
+                card.addEventListener('click', () => handleSelectStudent(student.id));
+                studentsGrid.appendChild(card);
+            });
+        }
+
+        // ============================================================================
+        // 訊息框控制（取代 alert）
+        // ============================================================================
+        function showMessage(msg) {
+            messageText.textContent = msg;
+            messageBox.classList.remove('hidden');
+        }
+
+        function hideMessage() {
+            messageBox.classList.add('hidden');
+        }
+
+        // ============================================================================
+        // Web Audio API 模擬古風鐘琴音效（無音檔測試模式使用，無需外部音檔）
+        // ============================================================================
+        function playChimeSound(seedId) {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx();
+                // 中國五聲音階頻率 (宮商角徵羽)
+                const pentatonic = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
+                const baseFreq = pentatonic[seedId % pentatonic.length];
+
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(baseFreq, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, ctx.currentTime + 0.4);
+
+                gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.2);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 1.2);
+            } catch (e) {
+                console.warn('Web Audio API 無法啟動:', e);
+            }
+        }
+
+        // 停止模擬進度條計時器
+        function stopDemoSimulation() {
+            if (demoTimer) {
+                clearInterval(demoTimer);
+                demoTimer = null;
+            }
+        }
+
+        // ============================================================================
+        // 點選某位學生時的處理邏輯
+        // ============================================================================
+        function handleSelectStudent(studentId) {
+            hideMessage();
+            stopDemoSimulation();
+
+            const student = STUDENT_AUDIO_LIST.find(s => s.id === studentId);
+            if (!student) return;
+
+            // 若點擊的是同一位正在播放的學生，則切換播放/暫停
+            if (currentStudentId === studentId) {
+                togglePlayPause();
+                return;
+            }
+
+            currentStudentId = studentId;
+
+            // 更新所有卡片的選中樣式
+            document.querySelectorAll('.student-card').forEach(el => {
+                el.classList.remove('active');
+                el.querySelector('.playing-indicator').classList.add('hidden');
+            });
+            const activeCard = document.getElementById(`student-card-${studentId}`);
+            if (activeCard) {
+                activeCard.classList.add('active');
+            }
+
+            // 更新播放器文字資訊
+            currentSeatTag.textContent = `目前選取：${student.seatNumber}`;
+            currentTitle.textContent = student.name;
+            currentSubtitle.textContent = student.topic;
+            playPauseBtn.disabled = false;
+            replayBtn.disabled = false;
+
+            const hasAudio = Boolean(student.audioUrl && student.audioUrl.trim() !== '');
+
+            if (hasAudio) {
+                // 播放真實 MP3 音檔
+                progressBar.disabled = false;
+                audioPlayer.src = student.audioUrl;
+                audioPlayer.load();
+                audioPlayer.play().then(() => {
+                    updatePlayStateUI(true);
+                }).catch(err => {
+                    updatePlayStateUI(false);
+                    showMessage(`無法播放 ${student.name} 的音檔，請確認檔案路徑或雲端權限是否正確。（錯誤：${err.message}）`);
+                });
+            } else {
+                // 尚未填入 MP3 網址時的處理
+                audioPlayer.pause();
+                audioPlayer.removeAttribute('src');
+                
+                if (demoModeToggle.checked) {
+                    // 啟動無音檔預覽模式（模擬 8 秒播放）
+                    playChimeSound(student.id);
+                    demoProgress = 0;
+                    progressBar.disabled = false;
+                    progressBar.value = 0;
+                    durationText.textContent = "00:08";
+                    currentTimeText.textContent = "00:00";
+                    updatePlayStateUI(true);
+                    startDemoTimer();
+                    showMessage(`【預覽模式】${student.name} 尚未連結真實 MP3，目前正模擬留聲機播放狀態。`);
+                } else {
+                    updatePlayStateUI(false);
+                    progressBar.value = 0;
+                    progressBar.disabled = true;
+                    currentTimeText.textContent = "00:00";
+                    durationText.textContent = "00:00";
+                    showMessage(`${student.name} 目前尚未匯入 MP3 音檔。`);
+                }
+            }
+        }
+
+        // 模擬播放進度計時器（供無音檔測試使用）
+        function startDemoTimer() {
+            stopDemoSimulation();
+            demoTimer = setInterval(() => {
+                if (!isPlaying) return;
+                demoProgress += 0.2;
+                if (demoProgress >= 8) {
+                    demoProgress = 0;
+                    progressBar.value = 0;
+                    currentTimeText.textContent = "00:00";
+                    updatePlayStateUI(false);
+                    stopDemoSimulation();
+                } else {
+                    progressBar.value = (demoProgress / 8) * 100;
+                    currentTimeText.textContent = formatTime(demoProgress);
+                }
+            }, 200);
+        }
+
+        // ============================================================================
+        // 播放 / 暫停切換與視覺同步
+        // ============================================================================
+        function togglePlayPause() {
+            if (!currentStudentId) return;
+            const student = STUDENT_AUDIO_LIST.find(s => s.id === currentStudentId);
+            const hasAudio = Boolean(student && student.audioUrl && student.audioUrl.trim() !== '');
+
+            if (hasAudio) {
+                if (audioPlayer.paused) {
+                    audioPlayer.play().then(() => updatePlayStateUI(true));
+                } else {
+                    audioPlayer.pause();
+                    updatePlayStateUI(false);
+                }
+            } else if (demoModeToggle.checked) {
+                if (isPlaying) {
+                    updatePlayStateUI(false);
+                } else {
+                    updatePlayStateUI(true);
+                    startDemoTimer();
+                }
+            }
+        }
+
+        function updatePlayStateUI(playing) {
+            isPlaying = playing;
+            const activeCard = currentStudentId ? document.getElementById(`student-card-${currentStudentId}`) : null;
+
+            if (playing) {
+                // 按鈕變為「暫停」
+                iconPlay.classList.add('hidden');
+                iconPause.classList.remove('hidden');
+                playPauseLabel.textContent = '暫停';
+                // 黑膠開始旋轉、唱針放下
+                vinylDisc.classList.remove('vinyl-paused');
+                vinylDisc.classList.add('vinyl-spinning');
+                tonearm.classList.remove('tonearm-idle');
+                tonearm.classList.add('tonearm-playing');
+                // 狀態標籤
+                statusBadge.textContent = '正在留聲播放';
+                statusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-cinnabar text-white animate-pulse';
+                if (activeCard) {
+                    activeCard.querySelector('.playing-indicator').classList.remove('hidden');
+                }
+            } else {
+                // 按鈕變為「播放」
+                iconPlay.classList.remove('hidden');
+                iconPause.classList.add('hidden');
+                playPauseLabel.textContent = '播放';
+                // 黑膠暫停旋轉、唱針抬起
+                vinylDisc.classList.remove('vinyl-spinning');
+                vinylDisc.classList.add('vinyl-paused');
+                tonearm.classList.remove('tonearm-playing');
+                tonearm.classList.add('tonearm-idle');
+                // 狀態標籤
+                statusBadge.textContent = '已暫停';
+                statusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-200 text-amber-900';
+                if (activeCard) {
+                    activeCard.querySelector('.playing-indicator').classList.add('hidden');
+                }
+            }
+        }
+
+        // ============================================================================
+        // 音訊事件監聽與進度條同步
+        // ============================================================================
+        function formatTime(seconds) {
+            if (isNaN(seconds) || !isFinite(seconds)) return "00:00";
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        audioPlayer.addEventListener('loadedmetadata', () => {
+            durationText.textContent = formatTime(audioPlayer.duration);
+        });
+
+        audioPlayer.addEventListener('timeupdate', () => {
+            if (audioPlayer.duration) {
+                const percent = (audioPlayer.currentTime / audioPlayer.duration) * 100;
+                progressBar.value = percent;
+                currentTimeText.textContent = formatTime(audioPlayer.currentTime);
+            }
+        });
+
+        audioPlayer.addEventListener('ended', () => {
+            updatePlayStateUI(false);
+            progressBar.value = 0;
+            currentTimeText.textContent = "00:00";
+            statusBadge.textContent = '播放完畢';
+        });
+
+        // 拖曳進度條快轉/倒轉
+        progressBar.addEventListener('input', (e) => {
+            const percent = parseFloat(e.target.value);
+            if (audioPlayer.src && audioPlayer.duration) {
+                audioPlayer.currentTime = (percent / 100) * audioPlayer.duration;
+            } else if (demoModeToggle.checked) {
+                demoProgress = (percent / 100) * 8;
+                currentTimeText.textContent = formatTime(demoProgress);
+            }
+        });
+
+        // 綁定播放/暫停與重播按鈕
+        playPauseBtn.addEventListener('click', togglePlayPause);
+
+        replayBtn.addEventListener('click', () => {
+            if (!currentStudentId) return;
+            if (audioPlayer.src) {
+                audioPlayer.currentTime = 0;
+                audioPlayer.play().then(() => updatePlayStateUI(true));
+            } else if (demoModeToggle.checked) {
+                demoProgress = 0;
+                progressBar.value = 0;
+                playChimeSound(currentStudentId);
+                updatePlayStateUI(true);
+                startDemoTimer();
+            }
+        });
+
+        // 頁面載入時渲染 40 顆學生圖形
+        renderStudentGrid();
+    </script>
+</body>
+</html>
